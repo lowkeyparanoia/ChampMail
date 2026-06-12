@@ -77,6 +77,21 @@ def send_email_task(self, prospect_id: str, template_id: str, subject: str, html
 
                 await prospect_service.update_send_status(session, prospect_id, result.message_id)
 
+                # Publish to the suite event bus (best-effort).
+                try:
+                    from app.services.events import EmailEventType, emit
+                    await emit(
+                        EmailEventType.SENT,
+                        person_id=prospect.get("person_id"),
+                        account_id=prospect.get("account_id"),
+                        campaign_id=campaign_id,
+                        send_log_id=result.message_id,
+                        team_id=str(prospect.get("team_id") or ""),
+                        email=to_email,
+                    )
+                except Exception:
+                    pass
+
                 return result.__dict__
 
         return asyncio.run(_send())

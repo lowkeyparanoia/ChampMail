@@ -22,6 +22,8 @@ def _load(name):
 dsn = _load("dsn_parser")
 ramp = _load("ramp_governor")
 reply = _load("reply_ingest")
+identity = _load("identity_service")
+events = _load("events")
 
 
 # --- DSN parser ----------------------------------------------------------------
@@ -137,6 +139,64 @@ def test_is_optout():
     assert reply.is_optout("please unsubscribe me")
     assert reply.is_optout("take me off your list")
     assert not reply.is_optout("sure, let's chat next week")
+
+
+# --- identity spine ------------------------------------------------------------
+
+def test_person_id_stable_by_linkedin():
+    a = identity.derive_person_id({"linkedin_urn": "https://linkedin.com/in/priya-sharma"}, "old@a.com")
+    b = identity.derive_person_id({"linkedin_urn": "linkedin.com/in/Priya-Sharma/"}, "new@b.com")
+    assert a == b  # same person across a job-change (email changed) → same id
+
+
+def test_person_id_falls_back_to_email():
+    a = identity.derive_person_id({}, "Deep@Championsmail.com")
+    b = identity.derive_person_id({}, "deep@championsmail.com")
+    assert a == b  # case-insensitive email
+    c = identity.derive_person_id({}, "other@x.com")
+    assert a != c
+
+
+def test_account_id_by_domain():
+    a = identity.derive_account_id("", "p@stripe.com")
+    b = identity.derive_account_id("stripe.com", "")
+    assert a == b and a != ""
+
+
+def test_resolve_identity_builds_external_ids():
+    out = identity.resolve_identity(
+        email="priya@stripe.com", linkedin_url="linkedin.com/in/priya",
+        lake_id="lk_123", company_domain="stripe.com",
+    )
+    assert out["person_id"] and out["account_id"]
+    ext = out["external_ids"]
+    assert ext["lake_id"] == "lk_123"
+    assert ext["linkedin_urn"] == "in/priya"
+    assert ext["domain"] == "stripe.com"
+    assert len(ext["email_sha256"]) == 64
+    # linkedin is the strongest key → person_id keyed on it
+    assert out["person_id"] == identity.derive_person_id({"linkedin_urn": "in/priya"}, "")
+
+
+# --- event envelope ------------------------------------------------------------
+
+def test_event_envelope_shape():
+    e = events.build_event(
+        events.EmailEventType.SENT,
+        person_id="p1", account_id="a1", campaign_id="c1",
+        send_log_id="m1", email="x@y.com", payload={"k": "v"},
+    )
+    assert e["schema"] == "champ.email.v1"
+    assert e["type"] == "email.sent"
+    assert e["person_id"] == "p1" and e["send_log_id"] == "m1"
+    assert e["payload"] == {"k": "v"}
+    assert e["id"] and e["ts"]
+
+
+def test_event_types_cover_lifecycle():
+    types = {t.value for t in events.EmailEventType}
+    assert {"email.sent", "email.opened", "email.clicked", "email.bounced",
+            "email.replied", "email.unsubscribed", "email.complained"} <= types
 
 
 def test_reply_service_pauses_and_suppresses():

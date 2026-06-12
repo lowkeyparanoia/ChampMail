@@ -736,6 +736,19 @@ class TrackingService:
             except Exception:
                 pass  # suppression is best-effort; never block the opt-out
 
+            try:
+                from app.services.events import EmailEventType, emit
+                await emit(
+                    EmailEventType.UNSUBSCRIBED,
+                    person_id=str(getattr(prospect, "person_id", "") or ""),
+                    account_id=str(getattr(prospect, "account_id", "") or ""),
+                    campaign_id=str(campaign_id),
+                    team_id=str(getattr(prospect, "team_id", "") or ""),
+                    email=prospect.email,
+                )
+            except Exception:
+                pass
+
             # Update campaign prospect enrollment
             await session.execute(
                 update(CampaignProspect)

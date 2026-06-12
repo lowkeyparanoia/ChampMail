@@ -38,6 +38,16 @@ def process_bounce_queue(self):
 
                     await domain_service.update_bounce_count(session, bounce["domain_id"])
 
+                    try:
+                        from app.services.events import EmailEventType, emit
+                        evt = (EmailEventType.COMPLAINED if "complaint" in btype
+                               else EmailEventType.BOUNCED)
+                        await emit(evt, email=bounce["email"],
+                                   team_id=str(bounce.get("team_id") or ""),
+                                   payload={"type": btype})
+                    except Exception:
+                        pass
+
                     await mail_engine_client.acknowledge_bounce(bounce["id"])
 
                 except Exception as e:
