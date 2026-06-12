@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  /* Lake B2B Brand Colors — Primary (80% of designs) */
+  --color-brand-gold: #FFB703;
+  --color-brand-red: #E8033A;
+  --color-brand-purple: #6D08BE;
+
+  /* Lake B2B Brand Colors — Secondary (20%) */
+  --color-brand-magenta: #DD1286;
+  --color-brand-teal: #0095A0;
+  --color-brand-lavender: #7A76DA;
+  --color-brand-navy: #011A6B;
+  --color-brand-deep-red: #C1003C;
+  --color-brand-orange: #FF6903;
+}
+
+:root {
+  font-family: 'Montserrat', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Easy Email editor overrides */
+.easy-email-editor {
+  height: 100% !important;
+}
